@@ -1,78 +1,41 @@
-use std::fs::read_to_string;
-
-fn day3() {
-    println!("day3");
-    //read in each line from file
-    // go over all the lines,
-
-    // starting at 9, if no 9 found, move to 8, etc
-    // once i have the highest
-    // go to the first one of those in the String array ( more options)
-    // from there on
-    // repeat that search for that number, and then that number -1 ..0
-    // add to a variable - then print it at the end
-
-    let mut max_joltage: i32 = 0;
-
-    let message: String = read_to_string("src/three/input.txt").expect("Failed to read file");
-    for (i, line) in message.lines().enumerate() {
-        let mut highest_found: i32 = 9;
-        let mut local_highest: i32 = 0;
-
-        println!("highest found start: {}", highest_found);
-        println!("highest found local: {}", local_highest);
-        for (i, c) in line.chars().enumerate() {
-            // iterating over the characters in the line, get index too
-            if let Some(d) = c.to_digit(10) {
-                // now working on characters
-                // if i can convert the c( character) to digit base 10 do it
-                let d = d as i32; // convert it to i32 (from u32)
-                if d == highest_found {
-                    // now just compare the digit
-                    // if matches
-                    local_highest += highest_found * (10);
-                    println!("found first digit: {}", highest_found);
-                    println!("new local: {}", local_highest);
-                    highest_found = 9; // reset highest possible
-
-                    // then i move in, looking for the second digit
-                    for c2 in line.chars().skip(i) {
-                        // in each character of what remains
-
-                        if let Some(d2) = c2.to_digit(10) {
-                            // char -> digit
-                            // same again
-                            if d2 as i32 == highest_found {
-                                local_highest += highest_found;
-                                break;
-                            } else {
-                                highest_found -= 1;
-                            }
-                        }
-                    }
-                } else {
-                    highest_found -= 1;
-                }
-            }
-        }
-        println!("highest found (local): {}", local_highest);
-        max_joltage += local_highest;
+pub fn solve(input: &str) -> Result<u128, String> {
+    if input.is_empty() {
+        return Err("expected at least one battery bank".to_string());
     }
-    println!("joltage: {}", max_joltage);
+    let mut total = 0_u128;
+    for (index, line) in input.lines().enumerate() {
+        let digits = line.as_bytes();
+        if digits.len() < 2 || !digits.iter().all(|digit| digit.is_ascii_digit()) {
+            return Err(format!("line {}: expected at least two digits", index + 1));
+        }
+        let mut best_first = digits[0] - b'0';
+        let mut best_pair = 0_u8;
+        for &digit in &digits[1..] {
+            best_pair = best_pair.max(best_first * 10 + digit - b'0');
+            best_first = best_first.max(digit - b'0');
+        }
+        total += u128::from(best_pair);
+    }
+    Ok(total)
 }
 
-fn ff() {
-    //read in each line from file
-    // go over all the lines,
+#[cfg(test)]
+mod tests {
+    use super::solve;
 
-    // starting at 9, if no 9 found, move to 8, etc
-    // once i have the highest
-    // go to the first one of those in the String array ( more options)
-    // from there on
-    // repeat that search for that number, and then that number -1 ..0
-    // add to a variable - then print it at the end
+    #[test]
+    fn ordered_pairs() {
+        let example = "987654321111111\n811111111111119\n234234234234278\n818181911112111\n";
+        assert_eq!(solve(example), Ok(357));
+        assert_eq!(solve("19\n91\n"), Ok(110));
+        assert_eq!(solve("10\n09\n00\n"), Ok(19));
+    }
 
-    println!("day3");
-    let mut max_joltage: i32 = 0;
-    let message: String = read_to_string("src/three/input.txt").expect("Failed to read file");
+    #[test]
+    fn rejects_short_or_invalid_bank() {
+        assert!(solve("").is_err());
+        assert!(solve("1").is_err());
+        assert!(solve("1x").is_err());
+        assert!(solve("\n").is_err());
+    }
 }
